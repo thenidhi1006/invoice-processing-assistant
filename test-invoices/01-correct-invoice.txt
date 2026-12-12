@@ -1,0 +1,10 @@
+FIXTURE 1 — CORRECT INVOICE
+Vendor: Northwind Office Supplies Ltd.
+Invoice number: NW-2025-1042
+Invoice date: 2025-03-01
+Due date: 2025-03-31
+Currency: USD
+Line item: Recycled copy paper, quantity 10, unit price 12.00
+Subtotal: 120.00
+Tax: 9.60
+Grand total: 129.60

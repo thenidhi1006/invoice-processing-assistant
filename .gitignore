@@ -1,0 +1,28 @@
+# Secrets
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Databases and uploaded files
+*.db
+*.db-shm
+*.db-wal
+backend/data/
+backend/uploads/
+uploads/
+
+# Build files
+node_modules/
+frontend/dist/
+backend/target/
+
+# Logs and temporary files
+*.log
+*.tmp
+
+# Archives and backups
+*.zip
+*backup*

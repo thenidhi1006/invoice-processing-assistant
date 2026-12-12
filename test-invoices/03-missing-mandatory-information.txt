@@ -1,0 +1,10 @@
+FIXTURE 3 — MISSING MANDATORY INFORMATION
+Vendor: (not shown)
+Invoice number: (not shown)
+Invoice date: 2025-05-12
+Due date: not stated
+Currency: USD
+Description: Building inspection service
+Subtotal: 400.00
+Tax: not stated
+Grand total: not stated

@@ -1,0 +1,9 @@
+FIXTURE 5 — DIFFICULT / INCOMPLETE INFORMATION
+Vendor logo and company name are partially obscured in the scan.
+Invoice no.: handwritten, possibly “A-19B” or “A-198”; uncertain.
+Date: 06/07/25 (day/month order not specified).
+Currency symbol appears as “$”; currency code not printed.
+Line: Emergency callout — quantity may be 1 or I; unit price unreadable.
+Subtotal appears to be 275.00, but the first digit is faint.
+Tax appears blank. Grand total: 297.00 (legibility uncertain).
+This fixture intentionally has uncertain values; do not treat it as a correct invoice.

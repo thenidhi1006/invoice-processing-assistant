@@ -1,0 +1,10 @@
+FIXTURE 2 — ARITHMETIC MISMATCH
+Vendor: Greenway Groundskeeping
+Invoice number: GW-8841
+Invoice date: 2025-04-03
+Due date: 2025-05-03
+Currency: USD
+Line item: Spring grounds maintenance, quantity 1, unit price 850.00
+Subtotal: 850.00
+Tax: 68.00
+Grand total: 950.00
