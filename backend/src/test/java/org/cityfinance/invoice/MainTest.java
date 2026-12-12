@@ -8,6 +8,14 @@ class MainTest {
     @Test void unchangedInvoiceDataCanRetainClerkReview(){assertTrue(Main.sameInvoiceData(sample(),sample()));}
     @Test void editingInvoiceAmountInvalidatesPriorReview(){Invoice before=sample(),after=sample();after.grandTotal="119";assertFalse(Main.sameInvoiceData(before,after));}
     @Test void editingLineItemInvalidatesPriorReview(){Invoice before=sample(),after=sample();Invoice.LineItem a=new Invoice.LineItem(),b=new Invoice.LineItem();a.id="line-1";b.id="line-1";a.quantity="1";b.quantity="2";before.lineItems.add(a);after.lineItems.add(b);assertFalse(Main.sameInvoiceData(before,after));}
+    @Test void pdfFilenameValidationRejectsMissingOrInvalidExtensions() {
+        assertTrue(Main.isPdfFilename("invoice.pdf"));
+        assertTrue(Main.isPdfFilename("INVOICE.PDF"));
+        assertFalse(Main.isPdfFilename("invoice"));
+        assertFalse(Main.isPdfFilename(".pdf"));
+        assertFalse(Main.isPdfFilename("invoice.pdf.exe"));
+        assertFalse(Main.isPdfFilename(null));
+    }
     @Test void uploadSignaturesMustMatchTheDeclaredFileType() {
         assertTrue(Main.matchesFileSignature(".pdf", "header %PDF-1.7".getBytes(java.nio.charset.StandardCharsets.US_ASCII)));
         assertFalse(Main.matchesFileSignature(".pdf", "not really a pdf".getBytes(java.nio.charset.StandardCharsets.US_ASCII)));
