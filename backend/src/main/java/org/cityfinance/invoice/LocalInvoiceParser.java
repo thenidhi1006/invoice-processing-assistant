@@ -208,15 +208,23 @@ final class LocalInvoiceParser {
                 hasHsnColumn = normalized.contains("hsn") || normalized.contains("sac") || normalized.contains("product code");
                 continue;
             }
-            if (!inTable || text.isBlank()) continue;
+            if (text.isBlank()) continue;
             if (isSectionOrFieldLabel(text) && !looksLikeItemRow(text)) {
                 if (isInvoiceSummaryLabel(text)) inTable = false;
                 continue;
             }
+            // PDFBox sometimes omits or separates table headers. Only accept a complete
+            // description + quantity + unit-price + amount row in that case.
             Invoice.LineItem item = parseDelimitedItem(text, source.page(), hasHsnColumn);
             if (item == null) item = parseSpacedItem(text, source.page(), hasHsnColumn);
-            if (item != null) invoice.lineItems.add(item);
+            if (item != null && (inTable || looksLikeItemRow(text) || hasThreeTrailingNumericCells(text))) {
+                invoice.lineItems.add(item);
+            }
         }
+    }
+
+    private static boolean hasThreeTrailingNumericCells(String text) {
+        return Pattern.compile(".*\\s+[0-9][0-9,]*(?:\\.[0-9]{1,4})?\\s+[0-9][0-9,]*(?:\\.[0-9]{1,4})?\\s+[0-9][0-9,]*(?:\\.[0-9]{1,4})?\\s*$").matcher(text).matches();
     }
 
     private static Invoice.LineItem parseDelimitedItem(String text, int page, boolean hasHsnColumn) {
