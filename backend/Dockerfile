@@ -1,0 +1,14 @@
+FROM maven:3.9.9-eclipse-temurin-25
+
+WORKDIR /app
+
+COPY pom.xml .
+COPY src ./src
+
+RUN mvn -B -DskipTests package
+
+ENV PORT=10000
+
+EXPOSE 10000
+
+CMD ["mvn", "-B", "exec:java"]
