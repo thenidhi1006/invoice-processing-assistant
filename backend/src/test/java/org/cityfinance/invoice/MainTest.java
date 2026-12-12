@@ -5,6 +5,27 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class MainTest {
     private Invoice sample(){Invoice i=new Invoice();i.vendorName="Northstar";i.invoiceNumber="NS-1";i.invoiceDate="2026-12-08";i.currency="INR";i.subtotal="100";i.taxRate="18";i.tax="18";i.grandTotal="118";return i;}
+    @Test void localPdfFieldsAndLineItemsSupplementMissingGeminiFields() {
+        Invoice ai = new Invoice();
+        ai.vendorName = "Silverline";
+        Invoice local = new Invoice();
+        local.invoiceNumber = "SL-2026-0221";
+        Invoice.Evidence quote = new Invoice.Evidence();
+        quote.sourceText = "Invoice Number: SL-2026-0221";
+        quote.sourcePage = 1;
+        quote.sourceVerified = true;
+        quote.method = "PDFBOX_LOCAL_FALLBACK";
+        local.evidence.put("invoiceNumber", quote);
+        Invoice.LineItem line = new Invoice.LineItem();
+        line.description = "Office paper";
+        local.lineItems.add(line);
+        Main.mergeMissingLocalFields(ai, local);
+        assertEquals("Silverline", ai.vendorName);
+        assertEquals("SL-2026-0221", ai.invoiceNumber);
+        assertSame(quote, ai.evidence.get("invoiceNumber"));
+        assertEquals(1, ai.lineItems.size());
+    }
+
     @Test void unchangedInvoiceDataCanRetainClerkReview(){assertTrue(Main.sameInvoiceData(sample(),sample()));}
     @Test void editingInvoiceAmountInvalidatesPriorReview(){Invoice before=sample(),after=sample();after.grandTotal="119";assertFalse(Main.sameInvoiceData(before,after));}
     @Test void editingLineItemInvalidatesPriorReview(){Invoice before=sample(),after=sample();Invoice.LineItem a=new Invoice.LineItem(),b=new Invoice.LineItem();a.id="line-1";b.id="line-1";a.quantity="1";b.quantity="2";before.lineItems.add(a);after.lineItems.add(b);assertFalse(Main.sameInvoiceData(before,after));}
