@@ -41,6 +41,11 @@ class LocalInvoiceParserTest {
             assertTrue(pages.getFirst().contains(evidence.sourceText));
             assertEquals("PDFBOX_LOCAL_FALLBACK", evidence.method);
         }
+        assertEquals("high", invoice.evidence.get("vendorName").confidence,
+                "An uppercase vendor masthead followed by invoice identity is strong document context.");
+        invoice.verification = Verifier.verify(invoice, false);
+        assertEquals("READY", Verifier.status(invoice.verification),
+                invoice.verification.checks.stream().map(c -> c.code + "=" + c.passed + ": " + c.message).toList().toString());
     }
 
     @Test void parsesEuroVatPipeTableAndWrappedLabeledBlocks() {
