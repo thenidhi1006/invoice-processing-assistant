@@ -81,13 +81,13 @@ class GeminiMockIntegrationTest {
         assertEquals(2, calls.get());
     }
 
-    @Test void exhausted503RetriesReturnFailureAfterThreeRetries() throws Exception {
+    @Test void exhausted503RetriesReturnFailureAfterOneRetry() throws Exception {
         AtomicInteger calls = new AtomicInteger();
-        GeminiExtractor.Result result = invokeSequence(new int[]{503, 503, 503, 503}, "{\"error\":{\"message\":\"unavailable\"}}", calls);
+        GeminiExtractor.Result result = invokeSequence(new int[]{503, 503}, "{\"error\":{\"message\":\"unavailable\"}}", calls);
         assertFalse(result.success());
         assertTrue(result.message().contains("temporarily unavailable"));
         assertNull(result.invoice().vendorName);
-        assertEquals(4, calls.get(), "One initial request plus three retries are allowed.");
+        assertEquals(2, calls.get(), "One initial request plus one bounded retry is allowed.");
     }
 
     @Test void incompleteStructuredExtractionDoesNotInventFields() throws Exception {
