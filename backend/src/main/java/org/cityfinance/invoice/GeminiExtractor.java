@@ -24,7 +24,7 @@ public class GeminiExtractor {
     private static final Logger LOG = LoggerFactory.getLogger(GeminiExtractor.class);
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).build();
-    static final String MODEL = "gemini-3.8-flash";
+    static final String MODEL = "gemini-3.5-flash-lite";
     static final String ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/" + MODEL + ":generateContent";
     private static final String[] INVOICE_FIELDS = {"vendorName", "vendorAddress", "vendorGstin", "buyerName", "buyerAddress", "buyerGstin", "invoiceNumber", "invoiceDate", "dueDate", "purchaseOrderNumber", "currency", "subtotal", "discount", "discountRate", "taxableValue", "taxRate", "cgst", "sgst", "igst", "tax", "shipping", "grandTotal", "paymentDetails"};
     private static final String[] LINE_FIELDS = {"description", "hsnSac", "quantity", "unitPrice", "amount"};
