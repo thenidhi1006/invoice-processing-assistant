@@ -4,6 +4,10 @@
     {
       "source": "/api/:path*",
       "destination": "https://invoice-processing-assistant.onrender.com/api/:path*"
+    },
+    {
+      "source": "/uploads/:path*",
+      "destination": "https://invoice-processing-assistant.onrender.com/uploads/:path*"
     }
   ]
 }
