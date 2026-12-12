@@ -115,11 +115,10 @@ public class Database {
                     boolean isDuplicate = remaining.stream().anyMatch(other -> sameIdentity(invoice, other, invoice.id));
                     invoice.verification = Verifier.verify(invoice, isDuplicate);
                     boolean duplicate = invoice.verification.checks.stream().anyMatch(check -> "duplicate".equals(check.code) && !check.passed);
+                    boolean requiredFieldsPassed = invoice.verification.checks.stream()
+                            .anyMatch(check -> "required_fields".equals(check.code) && check.passed);
                     invoice.status = invoice.extractionFailed ? "EXTRACTION_FAILED" : duplicate ? "DUPLICATE"
-                            : Verifier.present(invoice.vendorName) && Verifier.present(invoice.invoiceNumber)
-                                && Verifier.present(invoice.invoiceDate) && Verifier.present(invoice.currency)
-                                && Verifier.present(invoice.subtotal) && Verifier.present(invoice.tax) && Verifier.present(invoice.grandTotal)
-                                ? Verifier.status(invoice.verification) : "EXTRACTION_INCOMPLETE";
+                            : requiredFieldsPassed ? Verifier.status(invoice.verification) : "EXTRACTION_INCOMPLETE";
                     updatePayload(connection, invoice.id, invoice);
                 }
                 connection.commit();
