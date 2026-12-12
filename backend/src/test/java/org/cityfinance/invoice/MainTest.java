@@ -8,6 +8,32 @@ class MainTest {
     @Test void unchangedInvoiceDataCanRetainClerkReview(){assertTrue(Main.sameInvoiceData(sample(),sample()));}
     @Test void editingInvoiceAmountInvalidatesPriorReview(){Invoice before=sample(),after=sample();after.grandTotal="119";assertFalse(Main.sameInvoiceData(before,after));}
     @Test void editingLineItemInvalidatesPriorReview(){Invoice before=sample(),after=sample();Invoice.LineItem a=new Invoice.LineItem(),b=new Invoice.LineItem();a.id="line-1";b.id="line-1";a.quantity="1";b.quantity="2";before.lineItems.add(a);after.lineItems.add(b);assertFalse(Main.sameInvoiceData(before,after));}
+    @Test void editedLineItemsCannotSubmitTheirOwnSourceEvidence() {
+        Invoice previous = new Invoice();
+        Invoice.LineItem saved = new Invoice.LineItem();
+        saved.id = "saved-line";
+        Invoice.Evidence trusted = new Invoice.Evidence();
+        trusted.sourceText = "Office paper 1 10.00 10.00";
+        saved.evidence.put("amount", trusted);
+        previous.lineItems.add(saved);
+
+        Invoice edited = new Invoice();
+        Invoice.LineItem changed = new Invoice.LineItem();
+        changed.id = "saved-line";
+        Invoice.Evidence forged = new Invoice.Evidence();
+        forged.sourceText = "forged";
+        changed.evidence.put("amount", forged);
+        Invoice.LineItem added = new Invoice.LineItem();
+        added.id = "new-line";
+        added.evidence.put("amount", forged);
+        edited.lineItems.add(changed);
+        edited.lineItems.add(added);
+
+        Main.preserveLineItemEvidence(previous, edited);
+
+        assertSame(trusted, edited.lineItems.get(0).evidence.get("amount"));
+        assertTrue(edited.lineItems.get(1).evidence.isEmpty());
+    }
     @Test void pdfFilenameValidationRejectsMissingOrInvalidExtensions() {
         assertTrue(Main.isPdfFilename("invoice.pdf"));
         assertTrue(Main.isPdfFilename("INVOICE.PDF"));
