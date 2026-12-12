@@ -79,10 +79,14 @@ public final class Main {
     private static void uploadInvoice(io.javalin.http.Context ctx, Database db, Path uploads, GeminiExtractor extractor) throws Exception {
         UploadedFile file = ctx.uploadedFile("file");
         if (file == null) { ctx.status(400).json(Map.of("error", "Choose a PDF invoice.")); return; }
-        String original = Path.of(file.filename()).getFileName().toString();
+        String original = Path.of(file.filename() == null ? "" : file.filename()).getFileName().toString();
         String lower = original.toLowerCase(Locale.ROOT);
-        String ext = lower.substring(lower.lastIndexOf('.'));
-        if (!".pdf".equals(ext)) { ctx.status(400).json(Map.of("error", "Choose a PDF invoice.")); return; }
+        int extensionStart = lower.lastIndexOf('.');
+        if (extensionStart <= 0 || !".pdf".equals(lower.substring(extensionStart))) {
+            ctx.status(400).json(Map.of("error", "Choose a PDF invoice."));
+            return;
+        }
+        String ext = ".pdf";
         byte[] bytes;
         try (var content = file.content()) { bytes = content.readAllBytes(); }
         if (bytes.length == 0) { ctx.status(400).json(Map.of("error", "The selected file is empty.")); return; }
