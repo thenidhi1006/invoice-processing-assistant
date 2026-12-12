@@ -80,9 +80,7 @@ public final class Main {
         UploadedFile file = ctx.uploadedFile("file");
         if (file == null) { ctx.status(400).json(Map.of("error", "Choose a PDF invoice.")); return; }
         String original = Path.of(file.filename() == null ? "" : file.filename()).getFileName().toString();
-        String lower = original.toLowerCase(Locale.ROOT);
-        int extensionStart = lower.lastIndexOf('.');
-        if (extensionStart <= 0 || !".pdf".equals(lower.substring(extensionStart))) {
+        if (!isPdfFilename(original)) {
             ctx.status(400).json(Map.of("error", "Choose a PDF invoice."));
             return;
         }
@@ -362,6 +360,13 @@ public final class Main {
         if (error instanceof org.apache.pdfbox.pdmodel.encryption.InvalidPasswordException) return "The PDF is password-protected. Remove its password and upload it again.";
         if (error instanceof IOException) return "The PDF is corrupted, incomplete, or password-protected and could not be read.";
         return "Invoice processing failed. Review the original document and try again.";
+    }
+
+    static boolean isPdfFilename(String filename) {
+        if (filename == null || filename.isBlank()) return false;
+        String name = Path.of(filename).getFileName().toString();
+        int extensionStart = name.lastIndexOf('.');
+        return extensionStart > 0 && ".pdf".equals(name.substring(extensionStart).toLowerCase(Locale.ROOT));
     }
 
     static boolean matchesFileSignature(String ext, byte[] bytes) {
