@@ -129,8 +129,8 @@ public class GeminiExtractor {
     }
 
     static HttpResponse<String> sendWithRetry(HttpClient http, HttpRequest request) throws Exception {
-        // One initial request plus at most three retries. Each request has its own 45s timeout.
-        final int maxAttempts = 4;
+        // One initial request plus one retry; local PDF parsing is the bounded fallback.
+        final int maxAttempts = 2;
         for (int attempt = 1; attempt <= maxAttempts; attempt++) {
             try {
                 HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
@@ -145,7 +145,7 @@ public class GeminiExtractor {
                 if (attempt == maxAttempts) throw networkError;
                 LOG.warn("Gemini network request failed (errorType={}); retry attempt {}/{}.", networkError.getClass().getSimpleName(), attempt, maxAttempts - 1);
             }
-            try { Thread.sleep(250L << (attempt - 1)); }
+            try { Thread.sleep(750L); }
             catch (InterruptedException interrupted) { Thread.currentThread().interrupt(); throw interrupted; }
         }
         throw new IllegalStateException("Gemini request retry loop ended unexpectedly");
@@ -189,7 +189,7 @@ public class GeminiExtractor {
     }
 
     static HttpRequest buildApiRequest(URI endpoint, String key, String jsonBody) {
-        return HttpRequest.newBuilder(endpoint).timeout(Duration.ofSeconds(35))
+        return HttpRequest.newBuilder(endpoint).timeout(Duration.ofSeconds(25))
                 .header("Content-Type", "application/json")
                 .header("x-goog-api-key", key)
                 .POST(HttpRequest.BodyPublishers.ofString(jsonBody)).build();
