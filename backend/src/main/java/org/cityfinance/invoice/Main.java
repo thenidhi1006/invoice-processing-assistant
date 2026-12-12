@@ -194,6 +194,7 @@ public final class Main {
         if ("PROCESSING".equals(previous.status)) { ctx.status(409).json(Map.of("error", "Invoice is still processing.")); return; }
         Invoice edited = JSON.readValue(ctx.body(), Invoice.class);
         edited.evidence = previous.evidence; // evidence is server-owned; never accept client-submitted proof
+        preserveLineItemEvidence(previous, edited);
         copyData(previous, edited); // preserve server-owned identity, upload, and extraction evidence
         if (!sameInvoiceData(previous, edited)) {
             edited.clerkReviewed = false; edited.reviewedAt = null;
@@ -388,6 +389,25 @@ public final class Main {
         String[] fields = {"vendorName", "vendorAddress", "vendorGstin", "buyerName", "buyerAddress", "buyerGstin", "invoiceNumber", "invoiceDate", "dueDate", "purchaseOrderNumber", "currency", "subtotal", "discount", "discountRate", "taxableValue", "taxRate", "cgst", "sgst", "igst", "tax", "shipping", "grandTotal", "paymentDetails"};
         for (String field : fields) try { if (!Objects.equals(Invoice.class.getField(field).get(a), Invoice.class.getField(field).get(b))) return false; } catch (ReflectiveOperationException e) { return false; }
         return Objects.equals(JSON.valueToTree(a.lineItems), JSON.valueToTree(b.lineItems));
+    }
+
+    static void preserveLineItemEvidence(Invoice previous, Invoice edited) {
+        Map<String, Invoice.LineItem> originalById = new HashMap<>();
+        if (previous.lineItems != null) {
+            for (Invoice.LineItem line : previous.lineItems) {
+                if (line != null && Verifier.present(line.id)) originalById.put(line.id, line);
+            }
+        }
+        if (edited.lineItems == null) {
+            edited.lineItems = new ArrayList<>();
+            return;
+        }
+        for (Invoice.LineItem line : edited.lineItems) {
+            if (line == null) continue;
+            Invoice.LineItem original = Verifier.present(line.id) ? originalById.get(line.id) : null;
+            line.evidence = original == null || original.evidence == null
+                    ? new LinkedHashMap<>() : original.evidence;
+        }
     }
 
     private static void copyData(Invoice source, Invoice target) {
