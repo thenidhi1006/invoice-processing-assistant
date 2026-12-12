@@ -93,7 +93,7 @@ class MainApiWorkflowTest {
                 assertEquals("261.00", second.calculations.taxAmount);
                 for (Invoice processed : List.of(first, second, third, fourth, fifth))
                     assertEquals("READY", processed.status, checkSummary(processed));
-                assertTrue(geminiCalls.get() >= 20, "Each unavailable Gemini request is retried up to three times before fallback.");
+                assertEquals(10, geminiCalls.get(), "Five unavailable Gemini requests each get one bounded retry before fallback.");
                 assertEquals(5, db.all().size(), "Five distinct invoices persist as separate records.");
                 for (Invoice saved : List.of(first, second, third, fourth, fifth)) assertTrue(Files.exists(uploads.resolve(saved.storedFileName)));
                 for (Invoice saved : List.of(first, second, third, fourth, fifth)) {
