@@ -153,9 +153,16 @@ final class LocalInvoiceParser {
         SourceLine candidate = lines.get(first);
         String text = candidate.text();
         if (text.length() > 100 || isSectionOrFieldLabel(text) || text.matches("(?i).*(invoice|receipt|statement|tax|gst|bill\\s+to).*")) return;
-        // This is a weak masthead clue. Preserve the real quote but require human
-        // review unless an explicit vendor label supported the identity.
-        set(invoice, "vendorName", new LabeledValue(text, text, candidate.page(), first, first), "medium");
+        // A company-name masthead immediately followed by invoice-identifying
+        // content is strong document context, even when the PDF omits "Vendor:".
+        // Unanchored first-line guesses remain medium confidence for clerk review.
+        String following = lines.subList(first + 1, Math.min(lines.size(), first + 9)).stream()
+                .filter(line -> line.page() == candidate.page())
+                .map(SourceLine::text).collect(java.util.stream.Collectors.joining(" "));
+        boolean invoiceMasthead = text.equals(text.toUpperCase(Locale.ROOT))
+                && following.matches("(?is).*(?:tax\\s+invoice|invoice\\s*(?:number|no\\.?|#|id)).*");
+        set(invoice, "vendorName", new LabeledValue(text, text, candidate.page(), first, first),
+                invoiceMasthead ? "high" : "medium");
     }
 
     private static void parsePaymentDetails(Invoice invoice, List<SourceLine> lines) {
