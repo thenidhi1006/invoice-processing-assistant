@@ -42,9 +42,13 @@ public final class Verifier {
             line.amountDiscrepancy = calculated == null || extracted == null ? null : decimal(extracted.subtract(calculated).setScale(2, RoundingMode.HALF_UP));
         }
 
-        boolean lineMath = invoice.lineItems != null && !invoice.lineItems.isEmpty()
-                && invoice.lineItems.stream().allMatch(Verifier::lineMathPasses);
-        String lineMathMessage = "Each quantity multiplied by unit price matches its line amount (within 0.02).";
+        boolean hasLineItems = invoice.lineItems != null && !invoice.lineItems.isEmpty();
+        // Line items are optional at invoice level: some valid invoices contain only
+        // summary totals. When rows are present, every row must still reconcile.
+        boolean lineMath = !hasLineItems || invoice.lineItems.stream().allMatch(Verifier::lineMathPasses);
+        String lineMathMessage = hasLineItems
+                ? "Each quantity multiplied by unit price matches its line amount (within 0.02)."
+                : "No line items were supplied; line-item arithmetic is not applicable.";
         if (!lineMath && invoice.lineItems != null) {
             List<String> mismatches = new ArrayList<>();
             for (int index = 0; index < invoice.lineItems.size(); index++) {
@@ -58,8 +62,10 @@ public final class Verifier {
         add(result, "line_item_calculation", lineMathMessage, lineMath);
 
         BigDecimal lineSum = sumLines(invoice);
-        add(result, "subtotal", "Sum of line-item amounts matches the subtotal (within 0.02).",
-                lineSum != null && amount(invoice.subtotal) != null && close(lineSum, amount(invoice.subtotal)));
+        add(result, "subtotal", hasLineItems
+                        ? "Sum of line-item amounts matches the subtotal (within 0.02)."
+                        : "No line items were supplied; subtotal could not be cross-checked against item rows.",
+                !hasLineItems || lineSum != null && amount(invoice.subtotal) != null && close(lineSum, amount(invoice.subtotal)));
 
         BigDecimal calculatedTax = calculateTax(invoice);
         BigDecimal componentTax = taxComponents(invoice);
@@ -199,8 +205,9 @@ public final class Verifier {
             String value = fieldValue(invoice, field);
             if (present(value) && !goodEvidence(invoice.evidence, field, value)) failures.add(field);
         }
-        if (invoice.lineItems == null || invoice.lineItems.isEmpty()) failures.add("lineItems");
-        else for (int index = 0; index < invoice.lineItems.size(); index++) {
+        // Item rows are optional: validate evidence for every extracted row,
+        // but do not fail an otherwise complete invoice solely because it has none.
+        if (invoice.lineItems != null) for (int index = 0; index < invoice.lineItems.size(); index++) {
             var line = invoice.lineItems.get(index);
             if (line == null) { failures.add("lineItems[" + index + "]"); continue; }
             for (String field : new String[]{"description", "hsnSac", "quantity", "unitPrice", "amount"}) {
