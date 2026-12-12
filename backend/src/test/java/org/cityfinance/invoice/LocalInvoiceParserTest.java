@@ -5,6 +5,22 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class LocalInvoiceParserTest {
+    @Test void parsesLineItemRowsEvenWhenPdfTextHasNoTableHeader() {
+        Invoice invoice = LocalInvoiceParser.parse(List.of("""
+                NORTHSTAR OFFICE SUPPLIES
+                Invoice Number: NS-42
+                Paper reams 2 250.00 500.00
+                Toner cartridges 1 1,200.00 1,200.00
+                Subtotal: 1,700.00
+                """));
+        assertEquals(2, invoice.lineItems.size());
+        assertEquals("Paper reams", invoice.lineItems.get(0).description);
+        assertEquals("2", invoice.lineItems.get(0).quantity);
+        assertEquals("500.00", invoice.lineItems.get(0).amount);
+        assertEquals("Toner cartridges", invoice.lineItems.get(1).description);
+        assertEquals("1200.00", invoice.lineItems.get(1).amount);
+    }
+
     @Test void extractsOnlyLabeledValuesWithPageQuotesAndLeavesDerivedFieldsMissing() {
         List<String> pages = List.of("""
                 SILVERLINE OFFICE SYSTEMS
