@@ -33,6 +33,11 @@ class GeminiExtractorTest {
         assertTrue(prompt.contains("PDF PAGE 2")); assertTrue(prompt.contains("Grand Total 129.60"));
         assertFalse(GeminiExtractor.prompt("Read image.", true, List.of("must not appear")).contains("must not appear"));
     }
+    @Test void geminiRequestHasBoundedTimeout() {
+        var request = GeminiExtractor.buildApiRequest(URI.create(GeminiExtractor.ENDPOINT), "test-key", "{}");
+        assertEquals(java.time.Duration.ofSeconds(25), request.timeout().orElseThrow());
+    }
+
     @Test void missingConfigurationReturnsActionableFailureWithoutCallingGoogle() {
         GeminiExtractor extractor = new GeminiExtractor(AppConfig.loadFrom(List.of(), Map.of()));
         GeminiExtractor.Result result = extractor.extractPdf(new byte[]{1, 2, 3}, List.of("sample"));
