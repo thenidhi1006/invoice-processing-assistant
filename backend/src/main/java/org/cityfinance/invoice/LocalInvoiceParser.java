@@ -217,14 +217,8 @@ final class LocalInvoiceParser {
             // description + quantity + unit-price + amount row in that case.
             Invoice.LineItem item = parseDelimitedItem(text, source.page(), hasHsnColumn);
             if (item == null) item = parseSpacedItem(text, source.page(), hasHsnColumn);
-            if (item != null && (inTable || looksLikeItemRow(text) || hasThreeTrailingNumericCells(text))) {
-                invoice.lineItems.add(item);
-            }
+            if (item != null) invoice.lineItems.add(item);
         }
-    }
-
-    private static boolean hasThreeTrailingNumericCells(String text) {
-        return Pattern.compile(".*\\s+[0-9][0-9,]*(?:\\.[0-9]{1,4})?\\s+[0-9][0-9,]*(?:\\.[0-9]{1,4})?\\s+[0-9][0-9,]*(?:\\.[0-9]{1,4})?\\s*$").matcher(text).matches();
     }
 
     private static Invoice.LineItem parseDelimitedItem(String text, int page, boolean hasHsnColumn) {
