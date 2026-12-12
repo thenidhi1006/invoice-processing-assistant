@@ -139,6 +139,11 @@ public final class Main {
                 invoice.verification = Verifier.verify(invoice, false); db.update(invoice); return;
             }
             Invoice result = extracted.invoice() == null ? new Invoice() : extracted.invoice();
+            if (ext.equals(".pdf") && pages.stream().anyMatch(page -> page != null && !page.isBlank())) {
+                Invoice localSupplement = LocalInvoiceParser.parse(pages);
+                GeminiExtractor.verifyEvidence(localSupplement, pages, false);
+                mergeMissingLocalFields(result, localSupplement);
+            }
             copyData(invoice, result);
             result.extractionMessage = extracted.message();
             result.extractionFailed = false;
@@ -407,6 +412,32 @@ public final class Main {
             Invoice.LineItem original = Verifier.present(line.id) ? originalById.get(line.id) : null;
             line.evidence = original == null || original.evidence == null
                     ? new LinkedHashMap<>() : original.evidence;
+        }
+    }
+
+    /** Supplements incomplete AI output only with values independently parsed and quoted from the PDF text layer. */
+    static void mergeMissingLocalFields(Invoice target, Invoice local) {
+        if (target.evidence == null) target.evidence = new LinkedHashMap<>();
+        String[] fields = {"vendorName", "vendorAddress", "vendorGstin", "buyerName", "buyerAddress", "buyerGstin",
+                "invoiceNumber", "invoiceDate", "dueDate", "purchaseOrderNumber", "currency", "taxRate", "discountRate",
+                "subtotal", "discount", "taxableValue", "cgst", "sgst", "igst", "tax", "shipping", "grandTotal", "paymentDetails"};
+        for (String field : fields) {
+            try {
+                java.lang.reflect.Field property = Invoice.class.getField(field);
+                String current = (String) property.get(target);
+                String fallback = (String) property.get(local);
+                Invoice.Evidence fallbackEvidence = local.evidence == null ? null : local.evidence.get(field);
+                if (!Verifier.present(current) && Verifier.present(fallback) && fallbackEvidence != null) {
+                    property.set(target, fallback);
+                    target.evidence.put(field, fallbackEvidence);
+                } else if (Verifier.present(current) && current.equals(fallback) && fallbackEvidence != null
+                        && !Verifier.evidenceValid(target.evidence.get(field), current)) {
+                    target.evidence.put(field, fallbackEvidence);
+                }
+            } catch (ReflectiveOperationException ignored) { }
+        }
+        if ((target.lineItems == null || target.lineItems.isEmpty()) && local.lineItems != null && !local.lineItems.isEmpty()) {
+            target.lineItems = local.lineItems;
         }
     }
 
