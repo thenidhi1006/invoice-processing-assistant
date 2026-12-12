@@ -44,6 +44,41 @@ class DatabaseTest {
         assertTrue(remaining.verification.checks.stream().filter(check -> check.code.equals("duplicate")).findFirst().orElseThrow().passed);
     }
 
+    @Test void deletingDuplicateDoesNotMarkTaxComponentInvoiceIncomplete() throws Exception {
+        Database db = new Database(temp.resolve("tax-components-delete.db").toString());
+        Invoice original = completeTaxComponentInvoice("first.pdf");
+        db.insert(original);
+        Invoice duplicate = completeTaxComponentInvoice("second.pdf");
+        duplicate.vendorName = " northstar supplies ";
+        duplicate.invoiceNumber = " ns-tax-1 ";
+        db.insert(duplicate);
+        duplicate.verification = Verifier.verify(duplicate, true);
+        duplicate.status = Verifier.status(duplicate.verification);
+        db.update(duplicate);
+
+        db.delete(original.id);
+        Invoice remaining = db.get(duplicate.id).orElseThrow();
+
+        assertEquals("REVIEW", remaining.status);
+        assertTrue(remaining.verification.checks.stream()
+                .filter(check -> "required_fields".equals(check.code)).findFirst().orElseThrow().passed);
+    }
+
+    private Invoice completeTaxComponentInvoice(String fileName) {
+        Invoice invoice = new Invoice();
+        invoice.vendorName = "Northstar Supplies";
+        invoice.invoiceNumber = "NS-TAX-1";
+        invoice.invoiceDate = "2026-12-08";
+        invoice.currency = "INR";
+        invoice.subtotal = "100.00";
+        invoice.cgst = "9.00";
+        invoice.sgst = "9.00";
+        invoice.grandTotal = "118.00";
+        invoice.storedFileName = fileName;
+        invoice.status = "READY";
+        return invoice;
+    }
+
     @Test void deletionKeepsSharedPdfAndRefusesProcessingInvoices() throws Exception {
         Database db = new Database(temp.resolve("shared-delete.db").toString());
         Invoice first = new Invoice(); first.vendorName = "Vendor A"; first.invoiceNumber = "A-1"; first.storedFileName = "shared.pdf"; first.status = "REVIEW"; db.insert(first);
